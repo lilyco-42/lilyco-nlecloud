@@ -32,6 +32,10 @@ cp config/nlecloud.example.toml config/nlecloud.toml
 
 ### 2. 四端运行 `lnle`
 
+> `--tui` / `--gui` / `--mcp` 三个后端开关由 `lilyco` 框架在 clap 解析之前拦截，
+> 因此**不会出现在 `lnle --help` 的 Options 列表里**，但均可正常使用。
+> 也可以用环境变量 `LILYCO_UI=tui|web|mcp|cli` 切换。
+
 ```bash
 # 查看所有命令与 JSON Schema（Agent 可消费）
 cargo run -p lilyco-nlecloud -- --schema
@@ -55,7 +59,24 @@ cargo run -p lilyco-nlecloud -- --gui
 cargo run -p lilyco-nlecloud -- --mcp
 ```
 
-### 3. 作为纯 Rust SDK 嵌入其他项目（Windows Tauri / Android `cargo-ndk`）
+### 3. 输出格式（脚本 / 管道 / Agent 必读）
+
+CLI 子命令**默认输出完整 JSON**，不截断、不丢字段：
+
+```bash
+lnle projects                 # 直接得到完整 JSON
+lnle projects --json-stream   # 带进度事件的事件流（每行一个 JSON）
+```
+
+这样默认的原因：`lilyco-cli` 的 Human 渲染器会丢弃超过 500 字符的结果（只留一行
+`Done in Nms`），而 `projects` / `login` / `sensors` 的返回必然超过该长度，
+在管道、重定向与 Agent 调用下会表现为"查不到数据"。`lnle` 因此在入口处把
+CLI 路径的默认格式改写为 `--json`，避免这个陷阱。
+
+显式给 `--json` / `--json-stream` / `--schema` / `--openai-tool` 等任一格式开关时，
+`lnle` 不会做任何改写；`--tui` / `--gui` / `--mcp` 或设置了 `LILYCO_UI` 时也保持原样。
+
+### 4. 作为纯 Rust SDK 嵌入其他项目（Windows Tauri / Android `cargo-ndk`）
 
 ```rust
 use nlecloud_core::prelude::*;
