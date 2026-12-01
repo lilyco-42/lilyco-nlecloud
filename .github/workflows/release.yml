@@ -1,0 +1,98 @@
+name: Release (cargo-binstall)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            ext: ""
+            use_zig: false
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+            ext: ""
+            use_zig: true
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-latest
+            ext: ""
+            use_zig: true
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            ext: ".exe"
+            use_zig: false
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            ext: ""
+            use_zig: false
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            ext: ""
+            use_zig: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install zig + cargo-zigbuild (musl)
+        if: matrix.use_zig
+        run: |
+          pip3 install --user ziglang
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          cargo install --locked cargo-zigbuild
+
+      - name: Build lnle (standard)
+        if: ${{ !matrix.use_zig }}
+        run: cargo build --release --locked -p lilyco-nlecloud --target ${{ matrix.target }}
+
+      - name: Build lnle (zigbuild)
+        if: matrix.use_zig
+        run: cargo zigbuild --release --locked -p lilyco-nlecloud --target ${{ matrix.target }}
+
+      - name: Stage binstall asset (lilyco-nlecloud-<target><ext>)
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/lnle${{ matrix.ext }}" \
+             "dist/lilyco-nlecloud-${{ matrix.target }}${{ matrix.ext }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ matrix.target }}
+          path: dist/*
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/*

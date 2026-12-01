@@ -6,6 +6,19 @@
 
 ---
 
+## 安装（支持 `cargo binstall` 秒装）
+
+```bash
+# 方式 1：cargo binstall 直接拉取预编译二进制（推荐，2 秒完成）
+cargo binstall lilyco-nlecloud
+
+# 方式 2：从 crates.io 源码编译安装
+cargo install lilyco-nlecloud
+
+# 方式 3：作为 Rust SDK 嵌入项目
+cargo add nlecloud-core
+```
+
 ## 快速开始
 
 ### 1. 准备配置（TOML 外置，零硬编码密钥）

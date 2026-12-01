@@ -3,7 +3,11 @@ name = "nlecloud-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
 description = "Zero-trust, strongly-typed async Rust SDK for Newland IoT Cloud (NLECloud)"
+keywords = ["nlecloud", "newland", "iot", "sdk", "async"]
+categories = ["api-bindings", "asynchronous", "hardware-support"]
 
 [dependencies]
 reqwest.workspace = true
