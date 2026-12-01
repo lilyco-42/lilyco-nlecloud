@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
+use axum::response::Html;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use nlecloud_core::prelude::*;
@@ -105,6 +106,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
 
     Router::new()
         .route("/health", get(health))
+        .route("/docs", get(docs_page))
         .route("/openapi.json", get(openapi_json))
         .route("/api/v1/projects", get(list_projects))
         .route("/api/v1/projects/{id}/sensors", get(list_project_sensors))
@@ -118,6 +120,23 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/v1/devices/{id}/upload", post(upload_device_data))
         .layer(cors)
         .with_state(state)
+}
+
+async fn docs_page() -> Html<&'static str> {
+    Html(
+        r#"<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lilyco NLECloud · OpenAPI Docs</title>
+</head>
+<body>
+  <script id="api-reference" data-url="/openapi.json"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+</body>
+</html>"#,
+    )
 }
 
 async fn openapi_json() -> Json<utoipa::openapi::OpenApi> {
