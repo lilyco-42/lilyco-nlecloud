@@ -1,8 +1,17 @@
 use std::fmt;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::error::{NleError, NleResult};
+
+/// 容错反序列化：NLECloud 在无数据时常返回显式 `null` 而非 `[]`
+fn deserialize_null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    T: Default + Deserialize<'de>,
+    D: Deserializer<'de>,
+{
+    Ok(Option::deserialize(deserializer)?.unwrap_or_default())
+}
 
 /// 强类型项目 ID（零信任校验 > 0）
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -188,7 +197,7 @@ pub struct PagerSet<T> {
     pub page_size: u32,
     #[serde(default)]
     pub record_count: u32,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub page_set: Vec<T>,
 }
 
@@ -315,7 +324,7 @@ pub struct DeviceInfo {
     pub last_online_time: Option<String>,
     #[serde(default)]
     pub create_date: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub sensors: Vec<SensorInfo>,
 }
 
@@ -346,7 +355,7 @@ pub struct DeviceLatestData {
     pub device_id: i32,
     #[serde(default)]
     pub name: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub datas: Vec<SensorLatestValue>,
 }
 
@@ -355,7 +364,11 @@ pub struct DeviceLatestData {
 #[serde(rename_all = "PascalCase")]
 pub struct SensorSeries {
     pub api_tag: String,
-    #[serde(default, alias = "PointDTO")]
+    #[serde(
+        default,
+        alias = "PointDTO",
+        deserialize_with = "deserialize_null_default"
+    )]
     pub point_dto: Vec<SensorDataPoint>,
 }
 
@@ -367,7 +380,7 @@ pub struct SensorDataPage {
     pub count: i32,
     #[serde(default, rename = "DeviceId", alias = "DeviceID")]
     pub device_id: i32,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub data_points: Vec<SensorSeries>,
     #[serde(default)]
     pub page_count: i32,
