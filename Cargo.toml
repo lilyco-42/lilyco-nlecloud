@@ -2,6 +2,7 @@
 members = [
     "crates/nlecloud-core",
     "crates/lilyco-nlecloud",
+    "crates/nlecloud-server",
 ]
 resolver = "2"
 

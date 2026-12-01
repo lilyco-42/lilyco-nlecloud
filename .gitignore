@@ -1,4 +1,6 @@
 /target
 /config/nlecloud.toml
+/web/node_modules
+/web/dist
 *.local.toml
 .DS_Store

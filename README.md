@@ -94,6 +94,18 @@ async fn main() -> NleResult<()> {
 }
 ```
 
+### 4. 无头 OpenAPI 3.1 后端 + 自由组合 `shadcn/ui` 实时大屏（推荐）
+
+```bash
+# 终端 1：启动无头 OpenAPI 3.1 REST 服务（后端零 UI，带 CORS）
+cargo run -p nlecloud-server
+# → OpenAPI 3.1 规范：http://127.0.0.1:4810/openapi.json
+
+# 终端 2：启动独立 React + shadcn/ui + Recharts 物联网实时大屏
+cd web && pnpm install && pnpm dev
+# → 打开 http://localhost:5173
+```
+
 ---
 
 ## 测试与架构
