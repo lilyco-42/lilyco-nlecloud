@@ -122,20 +122,30 @@ impl NleClient {
     }
 
     /// 模糊分页查询设备（GET /devices）
+    ///
+    /// NLECloud 实测规则：若所有过滤条件均为空，服务端会拒绝请求，
+    /// 因此无条件时自动补齐 `StartDate=2000-01-01 00:00:00` 兜底。
     pub async fn list_devices(&self, query: &DeviceQuery) -> NleResult<PagerSet<DeviceInfo>> {
         let url = self.endpoint("devices");
         let mut params = vec![
             ("PageIndex".to_owned(), query.page.page_index.to_string()),
             ("PageSize".to_owned(), query.page.page_size.to_string()),
         ];
+        let mut has_filter = false;
         if let Some(kw) = &query.keyword {
             params.push(("Keyword".to_owned(), kw.clone()));
+            has_filter = true;
         }
         if let Some(pid) = query.project_id {
-            params.push(("ProjectId".to_owned(), pid.to_string()));
+            params.push(("ProjectKeyWord".to_owned(), pid.to_string()));
+            has_filter = true;
         }
         if let Some(online) = query.is_online {
             params.push(("IsOnline".to_owned(), online.to_string()));
+            has_filter = true;
+        }
+        if !has_filter {
+            params.push(("StartDate".to_owned(), "2000-01-01 00:00:00".to_owned()));
         }
         self.authed_request(Method::GET, &url, &params, None::<&()>)
             .await
