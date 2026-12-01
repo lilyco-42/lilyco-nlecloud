@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
@@ -7,6 +8,7 @@ use axum::{Json, Router};
 use nlecloud_core::prelude::*;
 use serde::{Deserialize, Serialize};
 use tower_http::cors::{Any, CorsLayer};
+use tower_http::services::{ServeDir, ServeFile};
 use utoipa::{IntoParams, OpenApi, ToSchema};
 
 use crate::error::{ApiErrorBody, ServerError};
@@ -97,14 +99,14 @@ impl<T: Serialize> ApiOk<T> {
 )]
 pub struct ApiDoc;
 
-/// 构建完整无头 REST + OpenAPI 3.1 路由（带 CORS，后端零 UI）
+/// 构建完整无头 REST + OpenAPI 3.1 路由（带 CORS；若存在 `./web/dist` 或 `NLECLOUD_STATIC_DIR` 自动托管静态 SPA）
 pub fn build_router(state: Arc<AppState>) -> Router {
     let cors = CorsLayer::new()
         .allow_origin(Any)
         .allow_methods(Any)
         .allow_headers(Any);
 
-    Router::new()
+    let router = Router::new()
         .route("/health", get(health))
         .route("/docs", get(docs_page))
         .route("/openapi.json", get(openapi_json))
@@ -119,7 +121,23 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/v1/devices/{id}/cmd", post(send_device_command))
         .route("/api/v1/devices/{id}/upload", post(upload_device_data))
         .layer(cors)
-        .with_state(state)
+        .with_state(state);
+
+    let static_dir = std::env::var("NLECLOUD_STATIC_DIR")
+        .ok()
+        .map(PathBuf::from)
+        .filter(|p| p.is_dir())
+        .or_else(|| {
+            let default_dist = PathBuf::from("web/dist");
+            default_dist.is_dir().then_some(default_dist)
+        });
+
+    if let Some(dir) = static_dir {
+        let index = dir.join("index.html");
+        router.fallback_service(ServeDir::new(dir).fallback(ServeFile::new(index)))
+    } else {
+        router
+    }
 }
 
 async fn docs_page() -> Html<&'static str> {
