@@ -1,0 +1,14 @@
+# Lilyco NLECloud SDK 外部配置文件模板
+# 复制为 config/nlecloud.toml 并填入真实账号（nlecloud.toml 已加入 .gitignore，严禁提交密码）
+# 也支持通过环境变量覆盖：NLECLOUD_BASE_URL / NLECLOUD_ACCOUNT / NLECLOUD_PASSWORD / NLECLOUD_TOKEN
+
+[api]
+base_url = "http://api.nlecloud.com"
+timeout_ms = 8000
+max_retries = 2
+
+[auth]
+account = ""
+password = ""
+# 若已有现成 AccessToken，可直接填写以跳过登录；留空则自动调用 /users/login
+access_token = ""

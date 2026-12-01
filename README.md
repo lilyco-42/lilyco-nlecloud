@@ -1,0 +1,72 @@
+# Lilyco NLECloud (`nlecloud-core` + `lnle`)
+
+新大陆物联网云平台（NLECloud）的 **零信任强类型 Rust SDK** 与 **Lilyco 四端一体化调试工具（CLI / TUI / Web GUI / MCP）**。
+
+> **Lilyco 愿景**：将计算机前的一切工作和时间归还给人类 — 写一次 Rust 核心，自动获得 CLI、TUI、Web 可视化面板、AI MCP 接口，并可直接复用于 Windows 桌面端与 Android 移动端。
+
+---
+
+## 快速开始
+
+### 1. 准备配置（TOML 外置，零硬编码密钥）
+
+```bash
+cp config/nlecloud.example.toml config/nlecloud.toml
+# 填入你的 NLECloud 账号密码，或直接通过环境变量注入：
+# export NLECLOUD_ACCOUNT="your_account"
+# export NLECLOUD_PASSWORD="your_password"
+```
+
+### 2. 四端运行 `lnle`
+
+```bash
+# 查看所有命令与 JSON Schema（Agent 可消费）
+cargo run -p lilyco-nlecloud -- --schema
+
+# CLI：终端快速联调
+cargo run -p lilyco-nlecloud -- login
+cargo run -p lilyco-nlecloud -- projects
+cargo run -p lilyco-nlecloud -- devices --project-id 123
+cargo run -p lilyco-nlecloud -- status --dev-ids 1001,1002
+cargo run -p lilyco-nlecloud -- sensors --dev-ids 1001,1002
+cargo run -p lilyco-nlecloud -- data --device-id 1001 --api-tags temp --page-size 20
+cargo run -p lilyco-nlecloud -- cmd --device-id 1001 --api-tag relay --value 1
+
+# TUI：交互式表单（小组成员免背参数）
+cargo run -p lilyco-nlecloud -- --tui
+
+# Web GUI：可视化调试面板 + 实时遥测
+cargo run -p lilyco-nlecloud -- --gui
+
+# MCP：直接接入 AI Agent 控制物联网设备
+cargo run -p lilyco-nlecloud -- --mcp
+```
+
+### 3. 作为纯 Rust SDK 嵌入其他项目（Windows Tauri / Android `cargo-ndk`）
+
+```rust
+use nlecloud_core::prelude::*;
+
+#[tokio::main]
+async fn main() -> NleResult<()> {
+    let cfg = NleConfig::load_auto(None)?;
+    let client = NleClient::new(cfg)?;
+
+    let latest = client
+        .get_devices_latest_data(&[DeviceId::new(1001)?])
+        .await?;
+    println!("{latest:#?}");
+    Ok(())
+}
+```
+
+---
+
+## 测试与架构
+
+```bash
+cargo test --workspace
+cargo clippy --workspace --all-targets
+```
+
+详细架构、四原则合规与 API 映射见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。

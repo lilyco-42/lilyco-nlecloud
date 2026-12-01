@@ -1,0 +1,16 @@
+[package]
+name = "lilyco-nlecloud"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Lilyco 4-end (CLI / TUI / Web / MCP) Newland IoT Cloud (NLECloud) debugging & automation tool"
+
+[[bin]]
+name = "lnle"
+path = "src/main.rs"
+
+[dependencies]
+lilyco = { path = "/home/lilyco/code/lilyco/lilyco", features = ["tui", "web"] }
+nlecloud-core = { path = "../nlecloud-core" }
+serde_json.workspace = true
+tokio.workspace = true

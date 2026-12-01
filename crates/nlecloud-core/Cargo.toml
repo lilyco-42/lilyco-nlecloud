@@ -1,0 +1,18 @@
+[package]
+name = "nlecloud-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Zero-trust, strongly-typed async Rust SDK for Newland IoT Cloud (NLECloud)"
+
+[dependencies]
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+toml.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }
