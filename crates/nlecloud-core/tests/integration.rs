@@ -219,3 +219,150 @@ async fn retries_transient_503_and_surfaces_business_error() {
         other => panic!("expected NleError::Api, got {other:?}"),
     }
 }
+
+#[tokio::test]
+async fn full_crud_and_grouped_data_parity_coverage() {
+    let base_url = spawn_mock_server(|req, _| {
+        if req.starts_with("POST /devices ") {
+            return (
+                "200 OK".into(),
+                r#"{"Status":0,"StatusCode":0,"ResultObj":2001}"#.into(),
+            );
+        }
+        if req.starts_with("PUT /devices/2001 ") || req.starts_with("DELETE /devices/2001 ") {
+            return (
+                "200 OK".into(),
+                r#"{"Status":0,"StatusCode":0,"Msg":"ok","ResultObj":null}"#.into(),
+            );
+        }
+        if req.starts_with("POST /devices/2001/sensors ") {
+            return (
+                "200 OK".into(),
+                r#"{"Status":0,"StatusCode":0,"ResultObj":3001}"#.into(),
+            );
+        }
+        if req.starts_with("PUT /devices/2001/sensors/cam1 ")
+            || req.starts_with("DELETE /devices/2001/sensors/cam1 ")
+            || req.starts_with("POST /devices/2001/datas ")
+        {
+            return (
+                "200 OK".into(),
+                r#"{"Status":0,"StatusCode":0,"Msg":"ok","ResultObj":null}"#.into(),
+            );
+        }
+        if req.starts_with("GET /devices/2001/sensors/cam1 ") {
+            return (
+                "200 OK".into(),
+                r#"{"Status":0,"StatusCode":0,"ResultObj":{"ApiTag":"cam1","Name":"高清摄像头","Groups":3,"HttpIp":"192.168.1.50","HttpPort":8080}}"#.into(),
+            );
+        }
+        if req.starts_with("GET /devices/2001/datas/grouping?") {
+            assert!(req.contains("GroupBy=2"));
+            assert!(req.contains("Func=AVG"));
+            return (
+                "200 OK".into(),
+                r#"{"Status":0,"StatusCode":0,"ResultObj":{"Count":0,"DeviceId":2001,"DataPoints":null,"PageCount":1,"PageIndex":1,"RecordCount":0}}"#.into(),
+            );
+        }
+        (
+            "404 Not Found".into(),
+            format!(
+                r#"{{"Status":1,"StatusCode":404,"Msg":"unmatched: {}"}}"#,
+                req.lines().next().unwrap_or("")
+            ),
+        )
+    })
+    .await;
+
+    let mut cfg = test_config(base_url);
+    cfg.auth.access_token = "ok_tok".into();
+    let client = NleClient::new(cfg).unwrap();
+
+    let dev_payload = DeviceUpsert {
+        name: "测试网关".into(),
+        tag: "gw_01".into(),
+        protocol: 1,
+        is_trans: false,
+        project_id_or_tag: "1472244".into(),
+        coordinate: None,
+        device_img: None,
+        is_share: false,
+    };
+    let created_id = client.add_device(&dev_payload).await.unwrap();
+    assert_eq!(created_id, 2001);
+
+    let did = DeviceId::new(created_id).unwrap();
+    assert_eq!(
+        client
+            .update_device(did, &dev_payload)
+            .await
+            .unwrap()
+            .status_code,
+        0
+    );
+
+    let cam_payload = SensorUpsert::Camera(CameraCreatePayload {
+        name: "高清摄像头".into(),
+        api_tag: "cam1".into(),
+        trans_type: 0,
+        data_type: 5,
+        type_attrs: None,
+        http_ip: "192.168.1.50".into(),
+        http_port: 8080,
+        user_name: "admin".into(),
+        password: "pwd".into(),
+    });
+    assert_eq!(client.add_sensor(did, &cam_payload).await.unwrap(), 3001);
+
+    let tag = ApiTag::new("cam1").unwrap();
+    let cam_info = client.get_sensor(did, &tag).await.unwrap();
+    assert_eq!(cam_info.http_ip.as_deref(), Some("192.168.1.50"));
+    assert_eq!(cam_info.http_port, Some(8080));
+
+    assert_eq!(
+        client
+            .update_sensor(did, &tag, &cam_payload)
+            .await
+            .unwrap()
+            .status_code,
+        0
+    );
+
+    let batch = SensorUploadBatch {
+        datas_dto: vec![SensorSeries {
+            api_tag: "temp".into(),
+            point_dto: vec![SensorDataPoint {
+                value: SensorValue::Float(24.5),
+                record_time: None,
+            }],
+        }],
+    };
+    assert_eq!(
+        client
+            .upload_sensor_data(did, &batch)
+            .await
+            .unwrap()
+            .status_code,
+        0
+    );
+
+    let grouped = client
+        .query_grouped_sensor_data(&GroupedDataQuery {
+            device_id: did,
+            api_tags: Some("temp".into()),
+            options: GroupOptions {
+                group_by: 2,
+                func: Some("AVG".into()),
+                time_range: None,
+            },
+        })
+        .await
+        .unwrap();
+    assert!(grouped.data_points.is_empty());
+
+    assert_eq!(
+        client.delete_sensor(did, &tag).await.unwrap().status_code,
+        0
+    );
+    assert_eq!(client.delete_device(did).await.unwrap().status_code, 0);
+}

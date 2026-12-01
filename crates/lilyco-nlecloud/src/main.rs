@@ -6,7 +6,10 @@
 
 mod commands;
 
-use commands::{NleCmd, NleData, NleDevices, NleLogin, NleProjects, NleSensors, NleStatus};
+use commands::{
+    NleCmd, NleData, NleDevices, NleGroupData, NleLogin, NleProjectSensors, NleProjects,
+    NleSensorInfo, NleSensors, NleStatus, NleUpload,
+};
 use lilyco::prelude::*;
 
 fn build_registry() -> Result<Registry, String> {
@@ -14,10 +17,14 @@ fn build_registry() -> Result<Registry, String> {
     let cmds = [
         RegisteredCommand::from_app::<NleLogin>(),
         RegisteredCommand::from_app::<NleProjects>().alias("proj"),
+        RegisteredCommand::from_app::<NleProjectSensors>().alias("psen"),
         RegisteredCommand::from_app::<NleDevices>().alias("dev"),
         RegisteredCommand::from_app::<NleStatus>().alias("st"),
         RegisteredCommand::from_app::<NleSensors>().alias("sen"),
+        RegisteredCommand::from_app::<NleSensorInfo>().alias("sinfo"),
         RegisteredCommand::from_app::<NleData>(),
+        RegisteredCommand::from_app::<NleGroupData>().alias("gdata"),
+        RegisteredCommand::from_app::<NleUpload>(),
         RegisteredCommand::from_app::<NleCmd>(),
     ];
     for cmd in cmds {

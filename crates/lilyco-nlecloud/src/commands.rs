@@ -201,7 +201,7 @@ pub fn run_data(app: &NleData, ctx: &Context) -> Result<serde_json::Value, AppEr
     let query = SensorDataQuery {
         device_id,
         api_tags: app.api_tags.clone(),
-        time_range: None,
+        filter: SensorDataFilter::default(),
         page: PageParams {
             page_index: 1,
             page_size: app.page_size.unwrap_or(20),
@@ -209,6 +209,140 @@ pub fn run_data(app: &NleData, ctx: &Context) -> Result<serde_json::Value, AppEr
     };
     let page = block_on(client.query_sensor_data(&query))?;
     let out = serde_json::to_value(&page).map_err(|e| AppError::Runtime(e.to_string()))?;
+    ctx.done(out.clone(), 0);
+    Ok(out)
+}
+
+/// 查询项目下所有设备的传感器列表（Rule of 4: 2 fields）
+#[derive(App)]
+#[app(
+    name = "project-sensors",
+    about = "查询指定项目下全部设备的传感器/执行器/摄像头元信息",
+    run = "run_project_sensors"
+)]
+pub struct NleProjectSensors {
+    /// 项目 ID
+    pub project_id: i32,
+    /// 配置文件路径（默认 config/nlecloud.toml）
+    pub config: Option<String>,
+}
+
+pub fn run_project_sensors(
+    app: &NleProjectSensors,
+    ctx: &Context,
+) -> Result<serde_json::Value, AppError> {
+    let pid = ProjectId::new(app.project_id).map_err(to_app_err)?;
+    let client = build_client(app.config.as_deref())?;
+    let list = block_on(client.list_project_sensors(pid))?;
+    let out = serde_json::to_value(&list).map_err(|e| AppError::Runtime(e.to_string()))?;
+    ctx.done(out.clone(), 0);
+    Ok(out)
+}
+
+/// 查询设备单个或全部传感器元信息（含摄像头 HttpIp/HttpPort）（Rule of 4: 3 fields）
+#[derive(App)]
+#[app(
+    name = "sensor-info",
+    about = "查询设备传感器/执行器/摄像头元信息（填 api_tag 查单个，留空查全部）",
+    run = "run_sensor_info"
+)]
+pub struct NleSensorInfo {
+    /// 设备 ID
+    pub device_id: i32,
+    /// 单个传感器 ApiTag（留空则查询设备下全部传感器）
+    pub api_tag: Option<String>,
+    /// 配置文件路径（默认 config/nlecloud.toml）
+    pub config: Option<String>,
+}
+
+pub fn run_sensor_info(app: &NleSensorInfo, ctx: &Context) -> Result<serde_json::Value, AppError> {
+    let did = DeviceId::new(app.device_id).map_err(to_app_err)?;
+    let client = build_client(app.config.as_deref())?;
+    let out = match app.api_tag.as_deref().filter(|s| !s.trim().is_empty()) {
+        Some(tag) => {
+            let api_tag = ApiTag::new(tag).map_err(to_app_err)?;
+            let info = block_on(client.get_sensor(did, &api_tag))?;
+            serde_json::to_value(&info).map_err(|e| AppError::Runtime(e.to_string()))?
+        }
+        None => {
+            let list = block_on(client.list_sensors(did, None))?;
+            serde_json::to_value(&list).map_err(|e| AppError::Runtime(e.to_string()))?
+        }
+    };
+    ctx.done(out.clone(), 0);
+    Ok(out)
+}
+
+/// 聚合查询历史传感数据（Rule of 4: 4 fields）
+#[derive(App)]
+#[app(
+    name = "group-data",
+    about = "按时间粒度聚合查询传感器历史数据（GroupBy: 1=分钟 2=小时 3=天 4=月）",
+    run = "run_group_data"
+)]
+pub struct NleGroupData {
+    /// 设备 ID
+    pub device_id: i32,
+    /// 传感器 ApiTag（逗号分隔）
+    pub api_tags: Option<String>,
+    /// 聚合粒度（1=分钟 2=小时 3=天 4=月，默认 2）
+    pub group_by: Option<u8>,
+    /// 配置文件路径（默认 config/nlecloud.toml）
+    pub config: Option<String>,
+}
+
+pub fn run_group_data(app: &NleGroupData, ctx: &Context) -> Result<serde_json::Value, AppError> {
+    let device_id = DeviceId::new(app.device_id).map_err(to_app_err)?;
+    let client = build_client(app.config.as_deref())?;
+    let query = GroupedDataQuery {
+        device_id,
+        api_tags: app.api_tags.clone(),
+        options: GroupOptions {
+            group_by: app.group_by.unwrap_or(2),
+            func: Some("AVG".into()),
+            time_range: None,
+        },
+    };
+    let page = block_on(client.query_grouped_sensor_data(&query))?;
+    let out = serde_json::to_value(&page).map_err(|e| AppError::Runtime(e.to_string()))?;
+    ctx.done(out.clone(), 0);
+    Ok(out)
+}
+
+/// 上报单个传感器测试数据点（Rule of 4: 4 fields）
+#[derive(App)]
+#[app(
+    name = "upload",
+    about = "向指定设备的传感器上报一条测试数据点",
+    run = "run_upload"
+)]
+pub struct NleUpload {
+    /// 设备 ID
+    pub device_id: i32,
+    /// 传感器 ApiTag
+    pub api_tag: String,
+    /// 上报值（自动识别 true/false、整数、浮点或文本）
+    pub value: String,
+    /// 配置文件路径（默认 config/nlecloud.toml）
+    pub config: Option<String>,
+}
+
+pub fn run_upload(app: &NleUpload, ctx: &Context) -> Result<serde_json::Value, AppError> {
+    let device_id = DeviceId::new(app.device_id).map_err(to_app_err)?;
+    let api_tag = ApiTag::new(&app.api_tag).map_err(to_app_err)?;
+    let val = SensorValue::parse_literal(&app.value);
+    let batch = SensorUploadBatch {
+        datas_dto: vec![SensorSeries {
+            api_tag: api_tag.to_string(),
+            point_dto: vec![SensorDataPoint {
+                value: val,
+                record_time: None,
+            }],
+        }],
+    };
+    let client = build_client(app.config.as_deref())?;
+    let receipt = block_on(client.upload_sensor_data(device_id, &batch))?;
+    let out = serde_json::to_value(&receipt).map_err(|e| AppError::Runtime(e.to_string()))?;
     ctx.done(out.clone(), 0);
     Ok(out)
 }

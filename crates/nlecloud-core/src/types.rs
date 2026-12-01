@@ -279,7 +279,7 @@ pub struct DeviceOnlineStatus {
     pub last_online_ip: Option<String>,
 }
 
-/// 传感器元信息（DTO 镜像：映射官方 SensorBaseInfoDTO，>4 字段为上游协议要求）
+/// 传感器/执行器/摄像头元信息（DTO 镜像：合并 SensorInfoDTO / ActuatorInfoDTO / CameraInfoDTO，>4 字段为上游协议要求）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct SensorInfo {
@@ -298,6 +298,20 @@ pub struct SensorInfo {
     pub device_id: i32,
     #[serde(default)]
     pub create_date: Option<String>,
+    #[serde(default)]
+    pub unit: Option<String>,
+    #[serde(default)]
+    pub oper_type: Option<u8>,
+    #[serde(default)]
+    pub oper_type_attrs: Option<String>,
+    #[serde(default)]
+    pub http_ip: Option<String>,
+    #[serde(default)]
+    pub http_port: Option<u16>,
+    #[serde(default)]
+    pub user_name: Option<String>,
+    #[serde(default)]
+    pub password: Option<String>,
 }
 
 /// 设备详情（DTO 镜像：映射官方 DeviceInfoDTO，>4 字段为上游协议要求）
@@ -390,13 +404,110 @@ pub struct SensorDataPage {
     pub record_count: i32,
 }
 
+/// 历史传感数据附加过滤条件（Rule of 4: 4 fields）
+#[derive(Debug, Clone, Default)]
+pub struct SensorDataFilter {
+    pub method: Option<u8>,
+    pub time_ago: Option<f64>,
+    pub time_range: Option<(String, String)>,
+    pub sort: Option<String>,
+}
+
 /// 历史传感数据查询参数（Rule of 4: 4 fields）
 #[derive(Debug, Clone)]
 pub struct SensorDataQuery {
     pub device_id: DeviceId,
     pub api_tags: Option<String>,
-    pub time_range: Option<(String, String)>,
+    pub filter: SensorDataFilter,
     pub page: PageParams,
+}
+
+/// 聚合统计查询选项（Rule of 4: 3 fields）
+#[derive(Debug, Clone, Default)]
+pub struct GroupOptions {
+    pub group_by: u8,
+    pub func: Option<String>,
+    pub time_range: Option<(String, String)>,
+}
+
+/// 聚合传感数据查询参数（Rule of 4: 3 fields）
+#[derive(Debug, Clone)]
+pub struct GroupedDataQuery {
+    pub device_id: DeviceId,
+    pub api_tags: Option<String>,
+    pub options: GroupOptions,
+}
+
+/// 新增/更新设备请求体（DTO 镜像：映射官方 DeviceAddUpdateDTO，>4 字段为上游协议要求）
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct DeviceUpsert {
+    pub name: String,
+    pub tag: String,
+    pub protocol: u8,
+    pub is_trans: bool,
+    pub project_id_or_tag: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coordinate: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub device_img: Option<String>,
+    pub is_share: bool,
+}
+
+/// 新增/更新传感器请求体（DTO 镜像：映射官方 SensorAddUpdate，>4 字段为上游协议要求）
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct SensorCreatePayload {
+    pub name: String,
+    pub api_tag: String,
+    pub trans_type: u8,
+    pub data_type: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub type_attrs: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+    pub precision: u8,
+}
+
+/// 新增/更新执行器请求体（DTO 镜像：映射官方 ActuatorAddUpdate，>4 字段为上游协议要求）
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct ActuatorCreatePayload {
+    pub name: String,
+    pub api_tag: String,
+    pub trans_type: u8,
+    pub data_type: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub type_attrs: Option<String>,
+    pub oper_type: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub oper_type_attrs: Option<String>,
+    pub serial_number: i32,
+}
+
+/// 新增/更新摄像头请求体（DTO 镜像：映射官方 CameraAddUpdate，>4 字段为上游协议要求）
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct CameraCreatePayload {
+    pub name: String,
+    pub api_tag: String,
+    pub trans_type: u8,
+    pub data_type: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub type_attrs: Option<String>,
+    pub http_ip: String,
+    pub http_port: u16,
+    pub user_name: String,
+    pub password: String,
+}
+
+/// 传感器/执行器/摄像头统一强类型创建/更新载荷
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+pub enum SensorUpsert {
+    Sensor(SensorCreatePayload),
+    Actuator(ActuatorCreatePayload),
+    Camera(CameraCreatePayload),
 }
 
 /// 上传传感器数据请求体（DTO 镜像：映射官方 SensorDataListAddDTO）

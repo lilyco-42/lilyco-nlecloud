@@ -10,8 +10,9 @@ use crate::config::{ApiConfig, AuthConfig, NleConfig};
 use crate::error::{NleError, NleResult};
 use crate::types::{
     AccessToken, ApiEnvelope, ApiTag, CommandReceipt, DeviceId, DeviceInfo, DeviceLatestData,
-    DeviceOnlineStatus, DeviceQuery, LoginRequest, LoginResult, PagerSet, ProjectId, ProjectInfo,
-    ProjectQuery, SensorDataPage, SensorDataQuery, SensorInfo, SensorUploadBatch, SensorValue,
+    DeviceOnlineStatus, DeviceQuery, DeviceUpsert, GroupedDataQuery, LoginRequest, LoginResult,
+    PagerSet, ProjectId, ProjectInfo, ProjectQuery, SensorDataPage, SensorDataQuery, SensorInfo,
+    SensorUploadBatch, SensorUpsert, SensorValue,
 };
 
 /// 异步 NLECloud 客户端（Rule of 4: 4 fields）
@@ -175,6 +176,31 @@ impl NleClient {
             .await
     }
 
+    /// 新增设备（POST /devices），返回新建设备 ID
+    pub async fn add_device(&self, device: &DeviceUpsert) -> NleResult<i32> {
+        let url = self.endpoint("devices");
+        self.authed_request(Method::POST, &url, &[], Some(device))
+            .await
+    }
+
+    /// 更新设备信息（PUT /devices/{deviceId}）
+    pub async fn update_device(
+        &self,
+        device_id: DeviceId,
+        device: &DeviceUpsert,
+    ) -> NleResult<CommandReceipt> {
+        let url = self.endpoint(&format!("devices/{device_id}"));
+        self.authed_receipt(Method::PUT, &url, &[], Some(device))
+            .await
+    }
+
+    /// 删除设备（DELETE /devices/{deviceId}）
+    pub async fn delete_device(&self, device_id: DeviceId) -> NleResult<CommandReceipt> {
+        let url = self.endpoint(&format!("devices/{device_id}"));
+        self.authed_receipt(Method::DELETE, &url, &[], None::<&()>)
+            .await
+    }
+
     /// 查询设备单个传感器（GET /devices/{deviceId}/sensors/{apiTag}）
     pub async fn get_sensor(&self, device_id: DeviceId, api_tag: &ApiTag) -> NleResult<SensorInfo> {
         let url = self.endpoint(&format!("devices/{device_id}/sensors/{api_tag}"));
@@ -199,6 +225,36 @@ impl NleClient {
             .await
     }
 
+    /// 新增传感器/执行器/摄像头（POST /devices/{deviceId}/sensors），返回新建传感 ID
+    pub async fn add_sensor(&self, device_id: DeviceId, sensor: &SensorUpsert) -> NleResult<i32> {
+        let url = self.endpoint(&format!("devices/{device_id}/sensors"));
+        self.authed_request(Method::POST, &url, &[], Some(sensor))
+            .await
+    }
+
+    /// 更新传感器/执行器/摄像头（PUT /devices/{deviceId}/sensors/{apiTag}）
+    pub async fn update_sensor(
+        &self,
+        device_id: DeviceId,
+        api_tag: &ApiTag,
+        sensor: &SensorUpsert,
+    ) -> NleResult<CommandReceipt> {
+        let url = self.endpoint(&format!("devices/{device_id}/sensors/{api_tag}"));
+        self.authed_receipt(Method::PUT, &url, &[], Some(sensor))
+            .await
+    }
+
+    /// 删除传感器/执行器/摄像头（DELETE /devices/{deviceId}/sensors/{apiTag}）
+    pub async fn delete_sensor(
+        &self,
+        device_id: DeviceId,
+        api_tag: &ApiTag,
+    ) -> NleResult<CommandReceipt> {
+        let url = self.endpoint(&format!("devices/{device_id}/sensors/{api_tag}"));
+        self.authed_receipt(Method::DELETE, &url, &[], None::<&()>)
+            .await
+    }
+
     /// 查询设备历史传感数据（GET /devices/{deviceId}/datas）
     pub async fn query_sensor_data(&self, query: &SensorDataQuery) -> NleResult<SensorDataPage> {
         let url = self.endpoint(&format!("devices/{}/datas", query.device_id));
@@ -210,12 +266,10 @@ impl NleClient {
     /// 聚合查询设备历史传感数据（GET /devices/{deviceId}/datas/grouping）
     pub async fn query_grouped_sensor_data(
         &self,
-        query: &SensorDataQuery,
-        group_by: u8,
+        query: &GroupedDataQuery,
     ) -> NleResult<SensorDataPage> {
         let url = self.endpoint(&format!("devices/{}/datas/grouping", query.device_id));
-        let mut params = build_sensor_data_params(query);
-        params.push(("GroupBy".to_owned(), group_by.to_string()));
+        let params = build_grouped_data_params(query);
         self.authed_request(Method::GET, &url, &params, None::<&()>)
             .await
     }
@@ -490,7 +544,35 @@ fn build_sensor_data_params(query: &SensorDataQuery) -> Vec<(String, String)> {
             params.push(("ApiTags".to_owned(), tags.trim().to_owned()));
         }
     }
-    if let Some((start, end)) = &query.time_range {
+    if let Some(method) = query.filter.method {
+        params.push(("Method".to_owned(), method.to_string()));
+    }
+    if let Some(time_ago) = query.filter.time_ago {
+        params.push(("TimeAgo".to_owned(), time_ago.to_string()));
+    }
+    if let Some((start, end)) = &query.filter.time_range {
+        params.push(("StartDate".to_owned(), start.clone()));
+        params.push(("EndDate".to_owned(), end.clone()));
+    }
+    if let Some(sort) = &query.filter.sort {
+        params.push(("Sort".to_owned(), sort.clone()));
+    }
+    params
+}
+
+fn build_grouped_data_params(query: &GroupedDataQuery) -> Vec<(String, String)> {
+    let mut params = vec![("GroupBy".to_owned(), query.options.group_by.to_string())];
+    if let Some(tags) = &query.api_tags {
+        if !tags.trim().is_empty() {
+            params.push(("ApiTags".to_owned(), tags.trim().to_owned()));
+        }
+    }
+    if let Some(func) = &query.options.func {
+        if !func.trim().is_empty() {
+            params.push(("Func".to_owned(), func.trim().to_owned()));
+        }
+    }
+    if let Some((start, end)) = &query.options.time_range {
         params.push(("StartDate".to_owned(), start.clone()));
         params.push(("EndDate".to_owned(), end.clone()));
     }

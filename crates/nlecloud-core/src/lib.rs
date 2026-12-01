@@ -16,9 +16,10 @@ pub mod prelude {
     pub use crate::config::{ApiConfig, AuthConfig, NleConfig};
     pub use crate::error::{NleError, NleResult};
     pub use crate::types::{
-        AccessToken, ApiTag, CommandReceipt, DeviceId, DeviceInfo, DeviceLatestData,
-        DeviceOnlineStatus, DeviceQuery, LoginResult, PageParams, PagerSet, ProjectId, ProjectInfo,
-        ProjectQuery, SensorDataPage, SensorDataPoint, SensorDataQuery, SensorInfo,
-        SensorLatestValue, SensorSeries, SensorUploadBatch, SensorValue,
+        AccessToken, ActuatorCreatePayload, ApiTag, CameraCreatePayload, CommandReceipt, DeviceId,
+        DeviceInfo, DeviceLatestData, DeviceOnlineStatus, DeviceQuery, DeviceUpsert, GroupOptions,
+        GroupedDataQuery, LoginResult, PageParams, PagerSet, ProjectId, ProjectInfo, ProjectQuery,
+        SensorCreatePayload, SensorDataFilter, SensorDataPage, SensorDataPoint, SensorDataQuery,
+        SensorInfo, SensorLatestValue, SensorSeries, SensorUploadBatch, SensorUpsert, SensorValue,
     };
 }
