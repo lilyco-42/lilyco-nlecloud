@@ -1,12 +1,12 @@
 [package]
 name = "lilyco-nlecloud"
-version = "0.1.1"
+version = "0.1.2"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 readme = "../../README.md"
-description = "lnle — Lilyco 4-end (CLI / TUI / Web / MCP) Newland IoT Cloud (NLECloud) debugging & automation tool"
-keywords = ["nlecloud", "iot", "cli", "mcp", "lilyco"]
+description = "lnle — Lilyco 5-end (CLI / TUI / Web / OpenAPI serve / MCP) Newland IoT Cloud (NLECloud) debugging & automation tool"
+keywords = ["nlecloud", "iot", "cli", "openapi", "lilyco"]
 categories = ["command-line-utilities", "development-tools", "hardware-support"]
 
 [[bin]]
@@ -14,7 +14,7 @@ name = "lnle"
 path = "src/main.rs"
 
 [dependencies]
-lilyco = { version = "0.3", features = ["tui", "web"] }
+lilyco = { version = "0.3.4", features = ["tui", "web", "serve"] }
 nlecloud-core = { version = "0.1.0", path = "../nlecloud-core" }
 serde_json.workspace = true
 tokio.workspace = true

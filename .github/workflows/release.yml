@@ -58,20 +58,22 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           cargo install --locked cargo-zigbuild
 
-      - name: Build lnle (standard)
+      - name: Build lnle & lnle-server (standard)
         if: ${{ !matrix.use_zig }}
-        run: cargo build --release --locked -p lilyco-nlecloud --target ${{ matrix.target }}
+        run: cargo build --release --locked -p lilyco-nlecloud -p nlecloud-server --target ${{ matrix.target }}
 
-      - name: Build lnle (zigbuild)
+      - name: Build lnle & lnle-server (zigbuild)
         if: matrix.use_zig
-        run: cargo zigbuild --release --locked -p lilyco-nlecloud --target ${{ matrix.target }}
+        run: cargo zigbuild --release --locked -p lilyco-nlecloud -p nlecloud-server --target ${{ matrix.target }}
 
-      - name: Stage binstall asset (lilyco-nlecloud-<target><ext>)
+      - name: Stage binstall assets
         shell: bash
         run: |
           mkdir -p dist
           cp "target/${{ matrix.target }}/release/lnle${{ matrix.ext }}" \
              "dist/lilyco-nlecloud-${{ matrix.target }}${{ matrix.ext }}"
+          cp "target/${{ matrix.target }}/release/lnle-server${{ matrix.ext }}" \
+             "dist/nlecloud-server-${{ matrix.target }}${{ matrix.ext }}"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
