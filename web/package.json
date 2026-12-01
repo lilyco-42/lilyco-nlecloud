@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "gen:api": "npx --yes openapi-typescript http://127.0.0.1:4810/openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
