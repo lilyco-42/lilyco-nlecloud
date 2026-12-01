@@ -1,0 +1,17 @@
+[zh-CN]
+about = "查询单个设备详情或按项目/关键字分页列出设备"
+
+[zh-CN.args]
+device-id = "指定设备 ID（提供则查单个设备详情）"
+project-id = "按项目 ID 过滤"
+keyword = "关键字过滤"
+config = "配置文件路径（默认 config/nlecloud.toml）"
+
+[en]
+about = "Inspect a single device or list devices by project and keyword"
+
+[en.args]
+device-id = "Device ID (returns single device details when provided)"
+project-id = "Filter by Project ID"
+keyword = "Keyword filter"
+config = "Config file path (default: config/nlecloud.toml)"

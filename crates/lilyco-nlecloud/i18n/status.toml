@@ -1,0 +1,13 @@
+[zh-CN]
+about = "批量查询设备在线状态（dev_ids 用逗号分隔，最多 100 个）"
+
+[zh-CN.args]
+dev-ids = "设备 ID 列表，逗号分隔，如 1001,1002"
+config = "配置文件路径（默认 config/nlecloud.toml）"
+
+[en]
+about = "Batch query online status for devices (comma-separated, up to 100)"
+
+[en.args]
+dev-ids = "Comma-separated device IDs, e.g. 1001,1002"
+config = "Config file path (default: config/nlecloud.toml)"

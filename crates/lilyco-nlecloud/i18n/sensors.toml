@@ -1,0 +1,13 @@
+[zh-CN]
+about = "读取设备最新传感器数据并实时上报遥测"
+
+[zh-CN.args]
+dev-ids = "设备 ID 列表，逗号分隔，如 1001,1002"
+config = "配置文件路径（默认 config/nlecloud.toml）"
+
+[en]
+about = "Fetch latest sensor readings for devices and stream telemetry"
+
+[en.args]
+dev-ids = "Comma-separated device IDs, e.g. 1001,1002"
+config = "Config file path (default: config/nlecloud.toml)"

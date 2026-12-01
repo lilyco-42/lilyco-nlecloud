@@ -1,0 +1,13 @@
+[zh-CN]
+about = "查询指定项目下全部设备的传感器/执行器/摄像头元信息"
+
+[zh-CN.args]
+project-id = "项目 ID"
+config = "配置文件路径（默认 config/nlecloud.toml）"
+
+[en]
+about = "List all sensors, actuators, and cameras across devices in a project"
+
+[en.args]
+project-id = "Project ID"
+config = "Config file path (default: config/nlecloud.toml)"

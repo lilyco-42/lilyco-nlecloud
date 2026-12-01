@@ -1,0 +1,17 @@
+[zh-CN]
+about = "按时间粒度聚合查询传感器历史数据（GroupBy: 1=分钟 2=小时 3=天 4=月）"
+
+[zh-CN.args]
+device-id = "设备 ID"
+api-tags = "传感器 ApiTag（逗号分隔）"
+group-by = "聚合粒度（1=分钟 2=小时 3=天 4=月，默认 2）"
+config = "配置文件路径（默认 config/nlecloud.toml）"
+
+[en]
+about = "Query aggregated historical sensor data (GroupBy: 1=min 2=hour 3=day 4=month)"
+
+[en.args]
+device-id = "Device ID"
+api-tags = "Comma-separated sensor ApiTags"
+group-by = "Aggregation bucket (1=min 2=hour 3=day 4=month, default: 2)"
+config = "Config file path (default: config/nlecloud.toml)"

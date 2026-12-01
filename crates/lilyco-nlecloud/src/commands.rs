@@ -11,7 +11,8 @@ use nlecloud_core::prelude::*;
 #[app(
     name = "login",
     about = "登录新大陆云平台（NLECloud）并获取 AccessToken",
-    run = "run_login"
+    run = "run_login",
+    ui_messages = "../i18n/login.toml"
 )]
 pub struct NleLogin {
     /// 账号（留空则从 config/nlecloud.toml 或 NLECLOUD_ACCOUNT 读取）
@@ -47,7 +48,8 @@ pub fn run_login(app: &NleLogin, ctx: &Context) -> Result<serde_json::Value, App
 #[app(
     name = "projects",
     about = "分页或按关键字查询 NLECloud 项目列表",
-    run = "run_projects"
+    run = "run_projects",
+    ui_messages = "../i18n/projects.toml"
 )]
 pub struct NleProjects {
     /// 项目关键字过滤
@@ -79,7 +81,8 @@ pub fn run_projects(app: &NleProjects, ctx: &Context) -> Result<serde_json::Valu
 #[app(
     name = "devices",
     about = "查询单个设备详情或按项目/关键字分页列出设备",
-    run = "run_devices"
+    run = "run_devices",
+    ui_messages = "../i18n/devices.toml"
 )]
 pub struct NleDevices {
     /// 指定设备 ID（提供则查单个设备详情）
@@ -122,7 +125,8 @@ pub fn run_devices(app: &NleDevices, ctx: &Context) -> Result<serde_json::Value,
 #[app(
     name = "status",
     about = "批量查询设备在线状态（dev_ids 用逗号分隔，最多 100 个）",
-    run = "run_status"
+    run = "run_status",
+    ui_messages = "../i18n/status.toml"
 )]
 pub struct NleStatus {
     /// 设备 ID 列表，逗号分隔，如 1001,1002
@@ -151,7 +155,8 @@ pub fn run_status(app: &NleStatus, ctx: &Context) -> Result<serde_json::Value, A
 #[app(
     name = "sensors",
     about = "读取设备最新传感器数据并实时上报遥测",
-    run = "run_sensors"
+    run = "run_sensors",
+    ui_messages = "../i18n/sensors.toml"
 )]
 pub struct NleSensors {
     /// 设备 ID 列表，逗号分隔，如 1001,1002
@@ -182,7 +187,8 @@ pub fn run_sensors(app: &NleSensors, ctx: &Context) -> Result<serde_json::Value,
 #[app(
     name = "data",
     about = "分页查询单个设备的历史传感数据",
-    run = "run_data"
+    run = "run_data",
+    ui_messages = "../i18n/data.toml"
 )]
 pub struct NleData {
     /// 设备 ID
@@ -218,7 +224,8 @@ pub fn run_data(app: &NleData, ctx: &Context) -> Result<serde_json::Value, AppEr
 #[app(
     name = "project-sensors",
     about = "查询指定项目下全部设备的传感器/执行器/摄像头元信息",
-    run = "run_project_sensors"
+    run = "run_project_sensors",
+    ui_messages = "../i18n/project-sensors.toml"
 )]
 pub struct NleProjectSensors {
     /// 项目 ID
@@ -244,7 +251,8 @@ pub fn run_project_sensors(
 #[app(
     name = "sensor-info",
     about = "查询设备传感器/执行器/摄像头元信息（填 api_tag 查单个，留空查全部）",
-    run = "run_sensor_info"
+    run = "run_sensor_info",
+    ui_messages = "../i18n/sensor-info.toml"
 )]
 pub struct NleSensorInfo {
     /// 设备 ID
@@ -278,7 +286,8 @@ pub fn run_sensor_info(app: &NleSensorInfo, ctx: &Context) -> Result<serde_json:
 #[app(
     name = "group-data",
     about = "按时间粒度聚合查询传感器历史数据（GroupBy: 1=分钟 2=小时 3=天 4=月）",
-    run = "run_group_data"
+    run = "run_group_data",
+    ui_messages = "../i18n/group-data.toml"
 )]
 pub struct NleGroupData {
     /// 设备 ID
@@ -314,7 +323,8 @@ pub fn run_group_data(app: &NleGroupData, ctx: &Context) -> Result<serde_json::V
 #[app(
     name = "upload",
     about = "向指定设备的传感器上报一条测试数据点",
-    run = "run_upload"
+    run = "run_upload",
+    ui_messages = "../i18n/upload.toml"
 )]
 pub struct NleUpload {
     /// 设备 ID
@@ -352,7 +362,8 @@ pub fn run_upload(app: &NleUpload, ctx: &Context) -> Result<serde_json::Value, A
 #[app(
     name = "cmd",
     about = "向 NLECloud 设备执行器下发控制指令（如开关 1/0、数值或文本）",
-    run = "run_cmd"
+    run = "run_cmd",
+    ui_messages = "../i18n/cmd.toml"
 )]
 pub struct NleCmd {
     /// 目标设备 ID

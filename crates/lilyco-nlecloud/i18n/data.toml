@@ -1,0 +1,17 @@
+[zh-CN]
+about = "分页查询单个设备的历史传感数据"
+
+[zh-CN.args]
+device-id = "设备 ID"
+api-tags = "传感器 ApiTag（多个用逗号分隔，留空查全部）"
+page-size = "每页条数（默认 20）"
+config = "配置文件路径（默认 config/nlecloud.toml）"
+
+[en]
+about = "Query historical sensor data points for a device with pagination"
+
+[en.args]
+device-id = "Device ID"
+api-tags = "Comma-separated sensor ApiTags (leave empty for all)"
+page-size = "Page size (default: 20)"
+config = "Config file path (default: config/nlecloud.toml)"

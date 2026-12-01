@@ -1,0 +1,15 @@
+[zh-CN]
+about = "分页或按关键字查询 NLECloud 项目列表"
+
+[zh-CN.args]
+keyword = "项目关键字过滤"
+page = "页码（默认 1）"
+config = "配置文件路径（默认 config/nlecloud.toml）"
+
+[en]
+about = "List or search NLECloud projects with pagination"
+
+[en.args]
+keyword = "Project keyword filter"
+page = "Page index (default: 1)"
+config = "Config file path (default: config/nlecloud.toml)"

@@ -1,0 +1,15 @@
+[zh-CN]
+about = "登录新大陆云平台（NLECloud）并获取 AccessToken"
+
+[zh-CN.args]
+account = "账号（留空则从 config/nlecloud.toml 或 NLECLOUD_ACCOUNT 读取）"
+password = "密码（留空则从 config/nlecloud.toml 或 NLECLOUD_PASSWORD 读取）"
+config = "配置文件路径（默认 config/nlecloud.toml）"
+
+[en]
+about = "Sign in to Newland IoT Cloud (NLECloud) and obtain an AccessToken"
+
+[en.args]
+account = "Account (falls back to config/nlecloud.toml or NLECLOUD_ACCOUNT)"
+password = "Password (falls back to config/nlecloud.toml or NLECLOUD_PASSWORD)"
+config = "Config file path (default: config/nlecloud.toml)"

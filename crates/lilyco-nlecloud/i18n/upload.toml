@@ -1,0 +1,17 @@
+[zh-CN]
+about = "向指定设备的传感器上报一条测试数据点"
+
+[zh-CN.args]
+device-id = "设备 ID"
+api-tag = "传感器 ApiTag"
+value = "上报值（自动识别 true/false、整数、浮点或文本）"
+config = "配置文件路径（默认 config/nlecloud.toml）"
+
+[en]
+about = "Upload a test sensor data point to a device"
+
+[en.args]
+device-id = "Device ID"
+api-tag = "Sensor ApiTag"
+value = "Value to upload (auto-parses bool, int, float, or text)"
+config = "Config file path (default: config/nlecloud.toml)"

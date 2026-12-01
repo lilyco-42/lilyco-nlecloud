@@ -1,0 +1,15 @@
+[zh-CN]
+about = "查询设备传感器/执行器/摄像头元信息（填 api_tag 查单个，留空查全部）"
+
+[zh-CN.args]
+device-id = "设备 ID"
+api-tag = "单个传感器 ApiTag（留空则查询设备下全部传感器）"
+config = "配置文件路径（默认 config/nlecloud.toml）"
+
+[en]
+about = "Inspect sensor, actuator, or camera metadata (leave api-tag empty for all)"
+
+[en.args]
+device-id = "Device ID"
+api-tag = "Single sensor ApiTag (leave empty to list all on device)"
+config = "Config file path (default: config/nlecloud.toml)"

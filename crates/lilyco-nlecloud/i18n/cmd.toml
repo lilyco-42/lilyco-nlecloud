@@ -1,0 +1,17 @@
+[zh-CN]
+about = "向 NLECloud 设备执行器下发控制指令（如开关 1/0、数值或文本）"
+
+[zh-CN.args]
+device-id = "目标设备 ID"
+api-tag = "执行器 ApiTag"
+value = "指令值（自动识别 true/false、整数、浮点或文本）"
+config = "配置文件路径（默认 config/nlecloud.toml）"
+
+[en]
+about = "Send a control command to an NLECloud actuator (e.g. 1/0, number, or text)"
+
+[en.args]
+device-id = "Target Device ID"
+api-tag = "Actuator ApiTag"
+value = "Command value (auto-parses bool, int, float, or text)"
+config = "Config file path (default: config/nlecloud.toml)"
