@@ -5,6 +5,8 @@ about = "按时间粒度聚合查询传感器历史数据（GroupBy: 1=分钟 2=
 device-id = "设备 ID"
 api-tags = "传感器 ApiTag（逗号分隔）"
 group-by = "聚合粒度（1=分钟 2=小时 3=天 4=月，默认 2）"
+start-date = "起始时间，格式 \"2026-11-01 00:00:00\"（需与 --end-date 同时提供，不传通常返回空）"
+end-date = "结束时间，格式 \"2026-12-02 23:59:59\"（需与 --start-date 同时提供）"
 config = "配置文件路径（默认 config/nlecloud.toml）"
 
 [en]
@@ -14,4 +16,6 @@ about = "Query aggregated historical sensor data (GroupBy: 1=min 2=hour 3=day 4=
 device-id = "Device ID"
 api-tags = "Comma-separated sensor ApiTags"
 group-by = "Aggregation bucket (1=min 2=hour 3=day 4=month, default: 2)"
+start-date = "Start time, format \"2026-11-01 00:00:00\" (must be paired with --end-date; empty when omitted)"
+end-date = "End time, format \"2026-12-02 23:59:59\" (must be paired with --start-date)"
 config = "Config file path (default: config/nlecloud.toml)"

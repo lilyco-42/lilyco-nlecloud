@@ -296,12 +296,25 @@ pub struct NleGroupData {
     pub api_tags: Option<String>,
     /// 聚合粒度（1=分钟 2=小时 3=天 4=月，默认 2）
     pub group_by: Option<u8>,
+    /// 起始时间，格式 "2026-11-01 00:00:00"（需与 --end-date 同时提供；不传则服务端通常返回空）
+    pub start_date: Option<String>,
+    /// 结束时间，格式 "2026-12-02 23:59:59"（需与 --start-date 同时提供）
+    pub end_date: Option<String>,
     /// 配置文件路径（默认 config/nlecloud.toml）
     pub config: Option<String>,
 }
 
 pub fn run_group_data(app: &NleGroupData, ctx: &Context) -> Result<serde_json::Value, AppError> {
     let device_id = DeviceId::new(app.device_id).map_err(to_app_err)?;
+    let time_range = match (app.start_date.as_deref(), app.end_date.as_deref()) {
+        (Some(start), Some(end)) => Some((start.trim().to_owned(), end.trim().to_owned())),
+        (None, None) => None,
+        _ => {
+            return Err(AppError::Runtime(
+                "--start-date 与 --end-date 必须同时提供".into(),
+            ))
+        }
+    };
     let client = build_client(app.config.as_deref())?;
     let query = GroupedDataQuery {
         device_id,
@@ -309,7 +322,7 @@ pub fn run_group_data(app: &NleGroupData, ctx: &Context) -> Result<serde_json::V
         options: GroupOptions {
             group_by: app.group_by.unwrap_or(2),
             func: Some("AVG".into()),
-            time_range: None,
+            time_range,
         },
     };
     let page = block_on(client.query_grouped_sensor_data(&query))?;

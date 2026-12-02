@@ -11,9 +11,12 @@ use crate::error::{NleError, NleResult};
 use crate::types::{
     AccessToken, ApiEnvelope, ApiTag, CommandReceipt, DeviceId, DeviceInfo, DeviceLatestData,
     DeviceOnlineStatus, DeviceQuery, DeviceUpsert, GroupedDataQuery, LoginRequest, LoginResult,
-    PagerSet, ProjectId, ProjectInfo, ProjectQuery, SensorDataPage, SensorDataQuery, SensorInfo,
-    SensorUploadBatch, SensorUpsert, SensorValue,
+    PagerSet, PageParams, ProjectId, ProjectInfo, ProjectQuery, SensorDataPage, SensorDataQuery,
+    SensorInfo, SensorUploadBatch, SensorUpsert, SensorValue,
 };
+
+/// 聚合查询等慢接口的专用超时（云平台聚合计算实测 9s 以上）
+const AGGREGATE_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// 异步 NLECloud 客户端（Rule of 4: 4 fields）
 #[derive(Clone)]
@@ -108,11 +111,37 @@ impl NleClient {
             .await
     }
 
-    /// 查询项目下所有传感器（GET /projects/{projectId}/sensors）
+    /// 查询项目下所有传感器
+    ///
+    /// 实测 NLECloud 的 `GET /projects/{id}/sensors` 返回空数组，
+    /// 因此改为遍历项目下设备、聚合设备详情里的 `sensors` 字段。
     pub async fn list_project_sensors(&self, project_id: ProjectId) -> NleResult<Vec<SensorInfo>> {
-        let url = self.endpoint(&format!("projects/{project_id}/sensors"));
-        self.authed_request(Method::GET, &url, &[], None::<&()>)
-            .await
+        let mut page_index = 1u32;
+        let mut devices = Vec::new();
+        loop {
+            let query = DeviceQuery {
+                keyword: None,
+                project_id: Some(project_id),
+                is_online: None,
+                page: PageParams {
+                    page_index,
+                    page_size: 100,
+                },
+            };
+            let set = self.list_devices(&query).await?;
+            let page_count = set.page_count.max(1);
+            devices.extend(set.page_set);
+            if page_index >= page_count {
+                break;
+            }
+            page_index += 1;
+        }
+        let mut sensors = Vec::new();
+        for device in devices {
+            let device_id = DeviceId::new(device.device_id)?;
+            sensors.extend(self.get_device(device_id).await?.sensors);
+        }
+        Ok(sensors)
     }
 
     /// 查询单个设备详情（GET /devices/{deviceId}）
@@ -208,19 +237,20 @@ impl NleClient {
             .await
     }
 
-    /// 查询设备下传感器列表（GET /devices/{deviceId}/sensors）
+    /// 查询设备下传感器列表
+    ///
+    /// 实测 NLECloud：`GET /devices/{id}/sensors` 不带过滤条件时返回 HTTP 405，
+    /// 带 `apiTags` 才 200。所以无过滤条件时回退到设备详情里的 `sensors` 字段。
     pub async fn list_sensors(
         &self,
         device_id: DeviceId,
         api_tags: Option<&str>,
     ) -> NleResult<Vec<SensorInfo>> {
+        let Some(tags) = api_tags.map(str::trim).filter(|tags| !tags.is_empty()) else {
+            return Ok(self.get_device(device_id).await?.sensors);
+        };
         let url = self.endpoint(&format!("devices/{device_id}/sensors"));
-        let mut params = Vec::new();
-        if let Some(tags) = api_tags {
-            if !tags.trim().is_empty() {
-                params.push(("apiTags".to_owned(), tags.trim().to_owned()));
-            }
-        }
+        let params = vec![("apiTags".to_owned(), tags.to_owned())];
         self.authed_request(Method::GET, &url, &params, None::<&()>)
             .await
     }
@@ -264,14 +294,23 @@ impl NleClient {
     }
 
     /// 聚合查询设备历史传感数据（GET /devices/{deviceId}/datas/grouping）
+    ///
+    /// 云平台聚合计算较慢（实测 9s 以上），单独放宽超时，
+    /// 避免被默认 8s 超时误判为网络故障。
     pub async fn query_grouped_sensor_data(
         &self,
         query: &GroupedDataQuery,
     ) -> NleResult<SensorDataPage> {
         let url = self.endpoint(&format!("devices/{}/datas/grouping", query.device_id));
         let params = build_grouped_data_params(query);
-        self.authed_request(Method::GET, &url, &params, None::<&()>)
-            .await
+        self.authed_request_with_timeout(
+            Method::GET,
+            &url,
+            &params,
+            None::<&()>,
+            AGGREGATE_TIMEOUT,
+        )
+        .await
     }
 
     /// 上报传感数据点（POST /devices/{deviceId}/datas）
@@ -346,6 +385,48 @@ impl NleClient {
                         params,
                         body,
                     )
+                })
+                .await
+            }
+            Err(err) => Err(err),
+        }
+    }
+
+    /// 与 [`Self::authed_request`] 相同，但为本次请求单独指定超时
+    async fn authed_request_with_timeout<B, T>(
+        &self,
+        method: Method,
+        url: &str,
+        params: &[(String, String)],
+        body: Option<&B>,
+        timeout: Duration,
+    ) -> NleResult<T>
+    where
+        B: Serialize + ?Sized,
+        T: DeserializeOwned,
+    {
+        let token = self.ensure_token().await?;
+        let first = self
+            .execute_with_retry(url, || {
+                build_authed_req(&self.http, method.clone(), url, &token, params, body)
+                    .timeout(timeout)
+            })
+            .await;
+
+        match first {
+            Ok(data) => Ok(data),
+            Err(err) if err.is_token_expired() && self.auth.has_credentials() => {
+                let refreshed = self.login(&self.auth.account, &self.auth.password).await?;
+                self.execute_with_retry(url, || {
+                    build_authed_req(
+                        &self.http,
+                        method.clone(),
+                        url,
+                        &refreshed.access_token,
+                        params,
+                        body,
+                    )
+                    .timeout(timeout)
                 })
                 .await
             }
