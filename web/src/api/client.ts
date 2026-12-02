@@ -1,3 +1,5 @@
+import type { components, paths } from "./schema";
+
 export type SensorValue = boolean | number | string | null;
 
 export interface ApiOk<T> {
@@ -5,11 +7,12 @@ export interface ApiOk<T> {
   data: T;
 }
 
-export interface ApiErrorBody {
-  code: string;
-  message: string;
-  hint: string;
-}
+/** Auto-generated from `lnle-server /openapi.json` via `pnpm gen:api`. */
+export type ApiErrorBody = components["schemas"]["ApiErrorBody"];
+export type CommandBody = components["schemas"]["CommandBody"];
+export type HealthResponse = components["schemas"]["HealthResponse"];
+export type UploadBody = components["schemas"]["UploadBody"];
+export type OpenApiPath = keyof paths;
 
 export interface PagerSet<T> {
   PageCount: number;
@@ -107,11 +110,28 @@ async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit)
 }
 
 export const nleApi = {
-  listProjects: (baseUrl: string) =>
-    requestJson<PagerSet<ProjectInfo>>(baseUrl, "/api/v1/projects"),
+  health: async (baseUrl: string): Promise<HealthResponse> => {
+    const path: OpenApiPath = "/health";
+    const resp = await fetch(`${baseUrl.replace(/\/$/, "")}${path}`);
+    if (!resp.ok) {
+      throw new ApiClientError({
+        code: `HTTP_${resp.status}`,
+        message: `Health check failed (${resp.status})`,
+        hint: "Check lnle-server status and network connection",
+      });
+    }
+    return (await resp.json()) as HealthResponse;
+  },
 
-  listDevices: (baseUrl: string) =>
-    requestJson<PagerSet<DeviceInfo>>(baseUrl, "/api/v1/devices"),
+  listProjects: (baseUrl: string) => {
+    const path: OpenApiPath = "/api/v1/projects";
+    return requestJson<PagerSet<ProjectInfo>>(baseUrl, path);
+  },
+
+  listDevices: (baseUrl: string) => {
+    const path: OpenApiPath = "/api/v1/devices";
+    return requestJson<PagerSet<DeviceInfo>>(baseUrl, path);
+  },
 
   getDevice: (baseUrl: string, deviceId: number) =>
     requestJson<DeviceInfo>(baseUrl, `/api/v1/devices/${deviceId}`),
@@ -122,11 +142,13 @@ export const nleApi = {
       `/api/v1/devices/latest?dev_ids=${encodeURIComponent(deviceIds.join(","))}`,
     ),
 
-  sendCommand: (baseUrl: string, deviceId: number, apiTag: string, value: string) =>
-    requestJson<CommandReceipt>(baseUrl, `/api/v1/devices/${deviceId}/cmd`, {
+  sendCommand: (baseUrl: string, deviceId: number, apiTag: string, value: string) => {
+    const body: CommandBody = { api_tag: apiTag, value };
+    return requestJson<CommandReceipt>(baseUrl, `/api/v1/devices/${deviceId}/cmd`, {
       method: "POST",
-      body: JSON.stringify({ api_tag: apiTag, value }),
-    }),
+      body: JSON.stringify(body),
+    });
+  },
 };
 
 export function toNumericValue(val: SensorValue): number | null {
