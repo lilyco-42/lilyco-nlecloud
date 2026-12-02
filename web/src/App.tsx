@@ -5,6 +5,7 @@ import {
   Cpu,
   ExternalLink,
   Globe,
+  LayoutGrid,
   Pause,
   Play,
   RefreshCw,
@@ -16,6 +17,7 @@ import {
 import { Toaster, toast } from "sonner";
 import { Button } from "./components/ui/button";
 import { SensorChart, type TrendSample } from "./components/SensorChart";
+import { StudioCanvas } from "./studio/StudioCanvas";
 import {
   nleApi,
   toNumericValue,
@@ -82,6 +84,7 @@ const DEFAULT_API_BASE =
   (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://127.0.0.1:4810";
 
 export function App() {
+  const [mode, setMode] = useState<"studio" | "explorer">("studio");
   const [locale, setLocale] = useState<Locale>("zh");
   const [apiBase, setApiBase] = useState(DEFAULT_API_BASE);
   const [projects, setProjects] = useState<ProjectInfo[]>([]);
@@ -89,6 +92,7 @@ export function App() {
   const [selectedDeviceId, setSelectedDeviceId] = useState<number | null>(null);
   const [deviceDetail, setDeviceDetail] = useState<DeviceInfo | null>(null);
   const [latestMap, setLatestMap] = useState<Record<number, DeviceLatestData>>({});
+  const [samplesByDevice, setSamplesByDevice] = useState<Record<number, TrendSample[]>>({});
   const [samples, setSamples] = useState<TrendSample[]>([]);
   const [pinnedTags, setPinnedTags] = useState<string[]>([]);
   const [search, setSearch] = useState("");
@@ -112,10 +116,26 @@ export function App() {
         setSelectedDeviceId((prev) => prev ?? devIds[devIds.length - 1]);
         const latestList = await nleApi.getDevicesLatest(apiBase, devIds);
         const nextMap: Record<number, DeviceLatestData> = {};
+        const nowLabel = new Date().toLocaleTimeString([], { hour12: false });
+        const nextPoints: Record<number, TrendSample> = {};
         for (const item of latestList) {
           nextMap[item.DeviceID] = item;
+          const pt: TrendSample = { time: nowLabel };
+          for (const s of item.Datas) {
+            const num = toNumericValue(s.Value);
+            if (num !== null) pt[s.ApiTag] = num;
+          }
+          nextPoints[item.DeviceID] = pt;
         }
         setLatestMap(nextMap);
+        setSamplesByDevice((prev) => {
+          const updated: Record<number, TrendSample[]> = { ...prev };
+          for (const [devIdStr, pt] of Object.entries(nextPoints)) {
+            const id = Number(devIdStr);
+            updated[id] = [...(prev[id] ?? []).slice(-19), pt];
+          }
+          return updated;
+        });
       }
     } catch (err) {
       toast.error(t.loadFail, {
@@ -171,12 +191,16 @@ export function App() {
   }, [selectedDeviceId, pollSelected]);
 
   useEffect(() => {
-    if (!autoPoll || !selectedDeviceId) return;
+    if (!autoPoll) return;
     const id = window.setInterval(() => {
-      void pollSelected();
+      if (mode === "studio") {
+        void loadOverview();
+      } else if (selectedDeviceId) {
+        void pollSelected();
+      }
     }, 5000);
     return () => window.clearInterval(id);
-  }, [autoPoll, selectedDeviceId, pollSelected]);
+  }, [autoPoll, mode, selectedDeviceId, loadOverview, pollSelected]);
 
   const activeSensors: SensorLatestValue[] = useMemo(() => {
     if (!selectedDeviceId) return [];
@@ -203,19 +227,24 @@ export function App() {
     });
   }
 
-  async function dispatchCommand(apiTag: string, value: string) {
-    if (!selectedDeviceId) return;
+  async function dispatchDeviceCommand(deviceId: number, apiTag: string, value: string) {
     try {
-      const receipt = await nleApi.sendCommand(apiBase, selectedDeviceId, apiTag, value);
+      const receipt = await nleApi.sendCommand(apiBase, deviceId, apiTag, value);
       toast.success(`${t.cmdOk}: ${apiTag} = ${value}`, {
         description: receipt.message,
       });
-      void pollSelected();
+      void loadOverview();
+      if (deviceId === selectedDeviceId) void pollSelected();
     } catch (err) {
       toast.error(t.cmdFail, {
         description: err instanceof Error ? err.message : String(err),
       });
     }
+  }
+
+  async function dispatchCommand(apiTag: string, value: string) {
+    if (!selectedDeviceId) return;
+    await dispatchDeviceCommand(selectedDeviceId, apiTag, value);
   }
 
   return (
@@ -289,6 +318,45 @@ export function App() {
       </header>
 
       <main className="mx-auto grid max-w-7xl min-w-0 gap-5 px-4 py-5 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6">
+        {/* Workspace Mode Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setMode("studio")}
+              className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                mode === "studio"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <LayoutGrid className="size-3.5" />
+              {locale === "zh" ? "零代码自由组态视图" : "No-Code Visual Studio"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("explorer")}
+              className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                mode === "explorer"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <Cpu className="size-3.5" />
+              {locale === "zh" ? `设备与传感器浏览器 (${devices.length})` : `Device Explorer (${devices.length})`}
+            </button>
+          </div>
+        </div>
+
+        {mode === "studio" ? (
+          <StudioCanvas
+            devices={devices}
+            latestMap={latestMap}
+            samplesByDevice={samplesByDevice}
+            onSendCommand={dispatchDeviceCommand}
+          />
+        ) : (
+          <>
         {/* Device selector bar — wrapping grid, zero horizontal overflow */}
         <section className="rounded-xl border bg-card p-4">
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
@@ -465,6 +533,8 @@ export function App() {
             })}
           </div>
         </section>
+          </>
+        )}
       </main>
     </div>
   );
